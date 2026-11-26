@@ -1,0 +1,283 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Cable Tray Fill Calculator</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* layout: inputs on top, verdict + to-scale cross-section below */
+:root{--bg:#eef1f3;--panel:#fff;--fg:#17232b;--mute:#586973;--line:#cfd8de;--accent:#0b6e8f;--steel:#7d8d97;--ok:#17703f;--okbg:#e0f2e7;--warn:#855500;--warnbg:#fcefd2;--bad:#b3261e;--badbg:#fbe3e1;--pair:#2a78d6;--triad:#d97a00;--core:#1f9d78}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10171c;--panel:#18222a;--fg:#e5edf1;--mute:#9aabb5;--line:#2e3c46;--accent:#4fb6d8;--steel:#8c9ca6;--ok:#6fd69b;--okbg:#13321f;--warn:#f0bd57;--warnbg:#382a0c;--bad:#ff8a80;--badbg:#401c1a;--pair:#5b9df0;--triad:#f09a2e;--core:#3cbf99;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10171c;--panel:#18222a;--fg:#e5edf1;--mute:#9aabb5;--line:#2e3c46;--accent:#4fb6d8;--steel:#8c9ca6;--ok:#6fd69b;--okbg:#13321f;--warn:#f0bd57;--warnbg:#382a0c;--bad:#ff8a80;--badbg:#401c1a;--pair:#5b9df0;--triad:#f09a2e;--core:#3cbf99;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 Inter,system-ui,sans-serif}
+main{max-width:1000px;margin:auto;padding-block:24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:16px}
+h1,h2{font-family:"Space Grotesk",system-ui,sans-serif;margin:0;line-height:1.2}
+h1{font-size:28px}h2{font-size:18px}
+p{margin:0}.mute{color:var(--mute);font-size:13px}
+section{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute);min-width:0}
+input,select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:7px 9px;width:100%;min-width:0}
+input[aria-invalid="true"]{border-color:var(--bad);border-width:2px}
+button{font:inherit;font-weight:600;border:1px solid var(--accent);color:var(--accent);background:transparent;border-radius:5px;padding:7px 12px;cursor:pointer}
+:disabled{opacity:.5}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.row{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr 1fr auto;gap:8px;align-items:end;border-left:5px solid var(--c);padding-left:10px}
+.row button{border-color:var(--line);color:var(--mute)}
+@media(max-width:700px){.row{grid-template-columns:1fr 1fr}}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+#verdict{border-radius:8px;padding:16px;border:2px solid}
+#verdict.ok{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
+#verdict.warn{background:var(--warnbg);border-color:var(--warn);color:var(--warn)}
+#verdict.bad{background:var(--badbg);border-color:var(--bad);color:var(--bad)}
+#verdict h2{font-size:22px}#verdict p{color:var(--fg)}
+.meter{height:14px;background:var(--bg);border:1px solid var(--line);border-radius:3px;position:relative}
+.meter i{display:block;height:100%;max-width:100%}
+.meter b{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1px;background:var(--fg)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;font-variant-numeric:tabular-nums}
+.stats div{font:700 20px "Space Grotesk",system-ui,sans-serif}.stats span{display:block;font:13px Inter,system-ui,sans-serif;color:var(--mute)}
+.scroll{overflow-x:auto}
+svg{display:block;width:100%;height:auto;max-height:520px}
+svg text{fill:var(--mute);font-family:Inter,system-ui,sans-serif}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:14px}
+th,td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+</style>
+<main>
+<header><h1>Cable Tray Fill Calculator</h1><p class="mute">For pair, triad and multicore cables. All dimensions are in mm. The values loaded first are examples, so replace them with your own.</p></header>
+
+<section><h2>1. Tray</h2>
+<div class="grid">
+<label>Inside width (mm)<input id="w" type="number" min="1" step="any" value="300"></label>
+<label>Collar height, usable inside (mm)<input id="h" type="number" min="1" step="any" value="50"></label>
+<label>Tray type / fill limit<select id="type"><option value="50">Ladder or perforated: 50%</option><option value="40">Solid bottom: 40%</option><option value="custom">Company limit (custom)</option></select></label>
+<label id="customWrap" hidden>Custom fill limit (%)<input id="custom" type="number" min="1" max="100" step="any" value="40"></label>
+<label>Spare for future cables (%)<input id="spare" type="number" min="0" step="any" value="0"></label>
+</div></section>
+
+<section><h2>2. Cables</h2>
+<p class="mute">Take the overall outer diameter (OD) from the cable datasheet. "Size" means the number of pairs, triads or cores inside one cable. It is a label only, and the OD drives the calculation.</p>
+<div id="rows" style="display:flex;flex-direction:column;gap:10px"></div>
+<div class="btns"><button id="add" type="button">+ Add cable</button><button id="clear" type="button">Clear all cables</button></div>
+</section>
+
+<div id="verdict" role="status"></div>
+
+<section id="results"><h2>3. Tray cross-section</h2>
+<div class="meter" aria-hidden="true"><i id="bar"></i><b id="mark"></b></div>
+<div class="stats" id="stats"></div>
+<svg id="draw" role="img" aria-label="Cable tray cross-section drawn to scale"></svg>
+<p class="mute" id="note"></p>
+<div class="scroll"><table><thead><tr><th>Cable</th><th>OD (mm)</th><th>Qty</th><th>Total area (mm²)</th><th>More of this cable that fit by area</th></tr></thead><tbody id="tbody"></tbody></table></div>
+<div class="btns"><button id="cad" type="button">Download 2D CAD (DXF)</button><button id="copy" type="button">Copy result summary</button><span class="mute" id="copied"></span></div>
+<p class="mute" id="cadmsg" role="status"></p>
+<textarea id="summary" hidden readonly rows="8" aria-label="Result summary"></textarea>
+</section>
+
+<section><h2>How it is calculated</h2>
+<p>Area of one cable = π × OD² ÷ 4. Required area = total cable area × (1 + spare %). Allowed area = width × height × fill limit. Height above 150 mm is counted as 150 mm.</p>
+<p class="mute">The 50% and 40% limits follow NEC (NFPA 70) 392.22 for multiconductor <strong>control and signal cables only</strong>, such as instrument pair and triad cables and control multicores. Power cables, or trays mixing power with control, follow different rules, so do not use this result for them. The calculator does not check cable weight, support span, segregation or derating. Confirm against your project specification and the code edition that applies to you.</p></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const TYPES={Pair:'pair',Triad:'triad',Core:'core'};
+const STD=[50,100,150,200,300,450,600,750,900,1000];
+const MAXDRAW=800;
+let rows=[{t:'Pair',s:12,od:18,q:6},{t:'Triad',s:8,od:19,q:4},{t:'Core',s:12,od:16,q:5}];
+const area=d=>Math.PI*d*d/4;
+const fmt=(n,d=0)=>n.toLocaleString('en-IN',{maximumFractionDigits:d});
+
+/* Drop each cable (largest first) into the lowest free spot */
+function pack(list,W){
+  const placed=[];
+  for(const c of list){
+    const r=c.od/2, lo=r, hi=Math.max(r,W-r), step=Math.max((hi-lo)/600,0.01);
+    let best=null;
+    const test=x=>{
+      let y=r;
+      for(const p of placed){const dx=x-p.x,R=r+p.r;if(Math.abs(dx)<R){const t=p.y+Math.sqrt(R*R-dx*dx);if(t>y)y=t;}}
+      if(!best||y<best.y-1e-6||(Math.abs(y-best.y)<1e-6&&x<best.x))best={x,y};
+    };
+    for(let x=lo;x<hi;x+=step)test(x);
+    test(hi);
+    for(const p of placed){for(const s of [-1,1]){const x=p.x+s*(r+p.r);if(x>=lo&&x<=hi)test(x);}}
+    placed.push({x:best.x,y:best.y,r,t:c.t});
+  }
+  return placed;
+}
+function expand(valid){const l=[];for(const v of valid)for(let i=0;i<v.q&&l.length<=MAXDRAW;i++)l.push(v);return l.sort((a,b)=>b.od-a.od);}
+
+function evaluate(W,H,lim,spare,valid){
+  const used=valid.reduce((a,v)=>a+area(v.od)*v.q,0), need=used*(1+spare/100);
+  const gross=W*Math.min(H,150), allowed=gross*lim/100;
+  const count=valid.reduce((a,v)=>a+v.q,0);
+  const tooBig=valid.some(v=>v.od>W+1e-9||v.od>H+1e-9);
+  const placed=count<=MAXDRAW?pack(expand(valid),W):null;
+  const top=placed?placed.reduce((a,p)=>Math.max(a,p.y+p.r),0):null;
+  let state='ok';
+  if(tooBig||need>allowed+1e-9)state='bad';else if(top!==null&&top>H+1e-6)state='warn';
+  return{used,need,gross,allowed,count,tooBig,placed,top,state};
+}
+
+function renderRows(){
+  $('rows').innerHTML=rows.map((r,i)=>`<div class="row" style="--c:var(--${TYPES[r.t]})">
+<label>Type<select id="t${i}" data-i="${i}" data-k="t">${Object.keys(TYPES).map(k=>`<option${k===r.t?' selected':''}>${k}</option>`).join('')}</select></label>
+<label><span id="sl${i}">Size (${r.t.toLowerCase()}s)</span><input id="s${i}" data-i="${i}" data-k="s" type="number" min="1" step="1" value="${r.s}"></label>
+<label>OD (mm)<input id="od${i}" data-i="${i}" data-k="od" type="number" min="0.1" step="any" value="${r.od}"></label>
+<label>No. of cables<input id="q${i}" data-i="${i}" data-k="q" type="number" min="1" step="1" value="${r.q}"></label>
+<label>Tag / note<input id="n${i}" data-i="${i}" data-k="n" type="text" value="${String(r.n||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;')}"></label>
+<button type="button" data-del="${i}" aria-label="Remove cable row ${i+1}">Remove</button></div>`).join('');
+}
+const name=r=>`${r.s?r.s+' ':''}${r.t}${r.n?' ('+r.n+')':''}`;
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+
+function verdict(cls,title,text){$('verdict').className=cls;$('verdict').innerHTML=`<h2>${title}</h2><p>${text}</p>`;}
+
+function update(){
+  save();
+  const W=+$('w').value,H=+$('h').value,custom=$('type').value==='custom';
+  $('customWrap').hidden=!custom;
+  const lim=custom?+$('custom').value:+$('type').value, spare=+$('spare').value;
+  let bad=false;
+  const mark=(el,ok)=>{el.setAttribute('aria-invalid',!ok);if(!ok)bad=true;};
+  mark($('w'),W>0&&W<=3000);mark($('h'),H>0&&H<=600);mark($('spare'),spare>=0);
+  if(custom)mark($('custom'),lim>0&&lim<=100);
+  rows.forEach((r,i)=>{mark($('od'+i),+r.od>0);mark($('q'+i),Number.isInteger(+r.q)&&+r.q>0);});
+  $('results').hidden=bad||!rows.length;
+  if(bad)return verdict('warn','Check your inputs','Correct the boxes outlined in red. Width can be up to 3000 mm, height up to 600 mm, and cable quantity must be a whole number.');
+  if(!rows.length)return verdict('warn','No cables added','Press "+ Add cable" to start.');
+  const valid=rows.map(r=>({...r,od:+r.od,q:+r.q}));
+  const e=evaluate(W,H,lim,spare,valid);
+  const pct=e.used/e.gross*100, reqPct=e.need/e.gross*100;
+  /* smallest standard width that passes at the same height */
+  const rec=STD.find(s=>evaluate(s,H,lim,spare,valid).state==='ok');
+  const sug=rec?` The smallest listed width that works at ${fmt(H,1)} mm height is <strong>${rec} mm</strong>.`:' No single listed width up to 1000 mm works at this height. Use a deeper tray or split the cables between trays.';
+  if(e.tooBig)verdict('bad','✕ Tray is NOT enough','At least one cable has an OD larger than the tray width or collar height.'+sug);
+  else if(e.state==='bad')verdict('bad','✕ Tray is NOT enough',`Required fill is ${fmt(reqPct,1)}% and the limit is ${fmt(lim,1)}%. You are over by ${fmt(Math.ceil(e.need-e.allowed))} mm².`+sug);
+  else if(e.state==='warn')verdict('warn','! Area is OK, but check the height',`Fill is within the limit, but in the drawn arrangement cables reach ${fmt(e.top,1)} mm, above the ${fmt(H,1)} mm collar. A different laying arrangement may change this.`+sug);
+  else verdict('ok','✓ Tray is ENOUGH',`These ${fmt(e.count)} cables fit. Required fill is ${fmt(reqPct,1)}% of the ${fmt(lim,1)}% limit, leaving ${fmt(Math.floor(e.allowed-e.need))} mm² free.`+(e.placed?'':' The height was not checked by drawing.'));
+  current={W,H,lim,spare,valid,e};$('cad').disabled=!e.placed;$('cadmsg').textContent='';
+  $('bar').style.width=Math.min(reqPct,100)+'%';$('bar').style.background=`var(--${e.state})`;$('mark').style.left=lim+'%';
+  $('stats').innerHTML=[['Actual fill now',fmt(pct,1)+'%'],['With spare included',fmt(reqPct,1)+'%'],['Required area',fmt(e.need)+' mm²'],['Allowed area',fmt(e.allowed)+' mm²'],['Total cables',fmt(e.count)]].map(a=>`<div><span>${a[0]}</span>${a[1]}</div>`).join('');
+  draw(W,H,e);
+  $('tbody').innerHTML=valid.map(v=>{const more=(v.od>W||v.od>H)?0:Math.max(0,Math.floor((e.allowed-e.need)/(area(v.od)*(1+spare/100))));return `<tr><td>${esc(name(v))}</td><td>${fmt(v.od,2)}</td><td>${v.q}</td><td>${fmt(area(v.od)*v.q)}</td><td>${more}</td></tr>`}).join('');
+  $('summary').value=[`Cable tray ${W} mm wide x ${H} mm collar, fill limit ${lim}%, spare ${spare}%`,...valid.map(v=>`- ${name(v)}: OD ${v.od} mm x ${v.q} nos`),`Fill ${fmt(pct,1)}% (with spare ${fmt(reqPct,1)}%)`,`Result: ${$('verdict').querySelector('h2').textContent}`].join('\n');
+  $('copied').textContent='';$('summary').hidden=true;
+}
+
+function draw(W,H,e){
+  const svg=$('draw');
+  const top=Math.max(H,e.top||0), m=Math.max(W,top*2)*0.07, fs=Math.max(W,top*2)*0.028, sw=Math.max(W,top*2)*0.006;
+  const VW=W+2*m, VH=top+2*m, base=m+top, X=x=>m+x, Y=y=>base-y;
+  svg.setAttribute('viewBox',`0 0 ${VW} ${VH}`);
+  let s=`<path d="M${X(0)-sw/2} ${Y(H)}V${Y(0)+sw/2}H${X(W)+sw/2}V${Y(H)}" fill="none" style="stroke:var(--steel)" stroke-width="${sw}"/>
+<path d="M${X(0)} ${Y(H)}H${X(W)}" fill="none" style="stroke:var(--steel)" stroke-width="${sw/3}" stroke-dasharray="${sw*2}"/>`;
+  for(const p of e.placed||[]){
+    const over=p.y+p.r>H+1e-6||p.r*2>W;
+    s+=`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="${p.r*0.96}" style="fill:var(--${TYPES[p.t]});stroke:var(--${over?'bad':'panel'})" stroke-width="${over?sw/1.5:sw/5}"/>`;
+    s+=`<text x="${X(p.x)}" y="${Y(p.y)+p.r*0.3}" text-anchor="middle" font-size="${p.r*0.9}" style="fill:var(--panel);font-weight:600">${p.t[0]}</text>`;
+  }
+  s+=`<text x="${X(W/2)}" y="${base+m*0.75}" text-anchor="middle" font-size="${fs}">Width ${fmt(W,1)} mm</text>
+<text transform="translate(${m*0.55} ${Y(H/2)}) rotate(-90)" text-anchor="middle" font-size="${Math.min(fs,H/6)}">Collar ${fmt(H,1)} mm</text>`;
+  svg.innerHTML=s;
+  $('note').textContent=(e.placed?'Drawn to scale. P (blue) = pair, T (orange) = triad, C (green) = core. A red outline marks a cable that does not sit inside the tray. The arrangement is an illustration, with the largest cables placed first. Real site laying will differ.':`The drawing and height check are off above ${MAXDRAW} cables. The result uses area and cable OD only.`);
+}
+
+/* DXF R12, 1 drawing unit = 1 mm, cross-section at 1:1 */
+let current=null;
+function makeDXF({W,H,lim,spare,valid,e}){
+  const out=[], g=(...a)=>{for(let i=0;i<a.length;i+=2)out.push(a[i],a[i+1]);};
+  const n=v=>+v.toFixed(4);
+  const clean=t=>String(t).replace(/[^\x20-\x7e]/g,'?').replace(/%%/g,'%');
+  const top=Math.max(H,e.top), th=Math.max(Math.max(W,top*2)*0.022,2);
+  let minX=0,minY=0,maxX=W,maxY=top;
+  const see=(x,y)=>{minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);};
+  const line=(l,x1,y1,x2,y2)=>{see(x1,y1);see(x2,y2);g(0,'LINE',8,l,10,n(x1),20,n(y1),11,n(x2),21,n(y2));};
+  const text=(l,x,y,h,t,center,rot=0)=>{t=clean(t);see(x,y+h);see(x+(center?0:t.length*h*0.9),y);
+    g(0,'TEXT',8,l,10,n(x),20,n(y),40,n(h),1,t,50,rot);if(center)g(72,1,11,n(x),21,n(y),73,2);};
+  /* tray */
+  line('TRAY',0,H,0,0);line('TRAY',0,0,W,0);line('TRAY',W,0,W,H);line('COLLAR_TOP',0,H,W,H);
+  for(const p of e.placed){
+    const over=p.y+p.r>H+1e-6||p.r*2>W, l=over?'OUTSIDE_TRAY':p.t.toUpperCase();
+    g(0,'CIRCLE',8,l,10,n(p.x),20,n(p.y),40,n(p.r));see(p.x+p.r,p.y+p.r);
+    text(l,p.x,p.y,p.r*0.7,p.t[0],true);
+  }
+  /* dimensions */
+  const a=th*0.6, tick=(x,y)=>line('DIMENSION',x-a/2,y-a/2,x+a/2,y+a/2);
+  const dy=-th*2.5;
+  line('DIMENSION',0,-th*0.5,0,dy-th*0.5);line('DIMENSION',W,-th*0.5,W,dy-th*0.5);line('DIMENSION',0,dy,W,dy);tick(0,dy);tick(W,dy);
+  text('DIMENSION',W/2,dy+th*0.9,th,`${W} mm INSIDE WIDTH`,true);
+  const dx=-th*2.5;
+  line('DIMENSION',-th*0.5,0,dx-th*0.5,0);line('DIMENSION',-th*0.5,H,dx-th*0.5,H);line('DIMENSION',dx,0,dx,H);tick(dx,0);tick(dx,H);
+  const hl=`${H} mm`, hh=Math.min(th,H/(hl.length*0.95));
+  text('DIMENSION',dx-hh*0.9,H/2,hh,hl,true,90);
+  /* title and cable schedule */
+  let y=dy-th*4;
+  text('TEXT',0,y,th*1.4,'CABLE TRAY CROSS-SECTION');y-=th*2.4;
+  const used=e.used/e.gross*100, req=e.need/e.gross*100;
+  const result={ok:'TRAY SIZE IS ADEQUATE',warn:'AREA WITHIN LIMIT - CHECK STACKING HEIGHT',bad:'TRAY SIZE IS NOT ADEQUATE'}[e.state];
+  const info=[`Tray: ${W} mm wide x ${H} mm collar height`,`Fill: ${used.toFixed(1)}%  |  With ${spare}% spare: ${req.toFixed(1)}%  |  Limit: ${lim}%`,`Result: ${result}`];
+  if(H>150)info.push('Fill area calculated using 150 mm maximum depth');
+  for(const t of info){text('TEXT',0,y,th,t);y-=th*1.8;}
+  const data=[['MARK','CABLE','OD (mm)','QTY'],...valid.map(v=>[v.t[0],`${v.s?v.s+' ':''}${v.t}${v.n?' - '+v.n:''}`,String(v.od),String(v.q)])];
+  const longest=Math.max(...data.map(r=>r[1].length));
+  const cols=[0,6,6+Math.max(22,longest*0.95+2)].map(c=>c*th);cols.push(cols[2]+10*th,cols[2]+17*th);
+  const rh=th*2, y0=y;
+  data.forEach((r,i)=>{r.forEach((c,j)=>text('TABLE',cols[j]+th*0.6,y0-(i+1)*rh+th*0.5,th,c));});
+  for(let i=0;i<=data.length;i++)line('TABLE',0,y0-i*rh,cols[4],y0-i*rh);
+  for(const x of cols)line('TABLE',x,y0,x,y0-data.length*rh);
+  text('TEXT',0,y0-data.length*rh-th*2,th*0.8,'Units: mm. Cable arrangement is indicative only.');
+  /* file */
+  const layers=[['TRAY',7],['COLLAR_TOP',8,'DASHED'],['PAIR',5],['TRIAD',30],['CORE',3],['OUTSIDE_TRAY',1],['DIMENSION',8],['TEXT',7],['TABLE',7]];
+  const head=[],h=(...a)=>head.push(...a);
+  h(0,'SECTION',2,'HEADER',9,'$ACADVER',1,'AC1009',9,'$EXTMIN',10,n(minX),20,n(minY),9,'$EXTMAX',10,n(maxX),20,n(maxY),0,'ENDSEC');
+  h(0,'SECTION',2,'TABLES',0,'TABLE',2,'LTYPE',70,2);
+  h(0,'LTYPE',2,'CONTINUOUS',70,0,3,'Solid line',72,65,73,0,40,0);
+  h(0,'LTYPE',2,'DASHED',70,0,3,'Dashed',72,65,73,2,40,n(th*1.5),49,n(th),49,n(-th*0.5));
+  h(0,'ENDTAB',0,'TABLE',2,'LAYER',70,layers.length);
+  for(const [name,color,lt] of layers)h(0,'LAYER',2,name,70,0,62,color,6,lt||'CONTINUOUS');
+  h(0,'ENDTAB',0,'ENDSEC',0,'SECTION',2,'ENTITIES');
+  return [...head,...out,0,'ENDSEC',0,'EOF'].join('\r\n')+'\r\n';
+}
+/* the claude.ai viewer cannot save .dxf directly, so it gets a plain (uncompressed) zip */
+function zip(name,str){
+  const enc=new TextEncoder(),d=enc.encode(str),f=enc.encode(name);
+  let c=~0;for(const b of d){c^=b;for(let k=0;k<8;k++)c=(c>>>1)^(0xedb88320&-(c&1));}c=(~c)>>>0;
+  const le=(v,k)=>Array.from({length:k},(_,i)=>(v>>>(8*i))&255);
+  const meta=[...le(20,2),...le(0,2),...le(0,2),...le(0,2),...le(33,2),...le(c,4),...le(d.length,4),...le(d.length,4),...le(f.length,2),...le(0,2)];
+  const local=[...le(0x04034b50,4),...meta];
+  const cen=[...le(0x02014b50,4),...le(20,2),...meta,...le(0,2),...le(0,2),...le(0,2),...le(0,4),...le(0,4)];
+  const start=local.length+f.length+d.length;
+  const end=[...le(0x06054b50,4),...le(0,4),...le(1,2),...le(1,2),...le(cen.length+f.length,4),...le(start,4),...le(0,2)];
+  return new Blob([new Uint8Array(local),f,d,new Uint8Array(cen),f,new Uint8Array(end)]);
+}
+let dl=null;
+if(window.claude&&window.claude.use)window.claude.use('downloads').then(d=>{dl=d;});
+$('cad').onclick=async()=>{
+  if(!current||!current.e.placed)return;
+  const base=`cable-tray-${current.W}x${current.H}`, data=makeDXF(current);
+  if(window.claude&&window.claude.use){
+    if(!dl){$('cadmsg').textContent='Download is not available in this view. Use the offline or hosted copy.';return;}
+    try{await dl.save({filename:base+'.zip',data:zip(base+'.dxf',data)});$('cadmsg').textContent='Saved. Unzip it to get the DXF file.';}
+    catch(err){$('cadmsg').textContent=err&&err.code==='declined'?'Download cancelled.':'The file could not be saved here. Use the offline or hosted copy.';}
+    return;
+  }
+  const url=URL.createObjectURL(new Blob([data],{type:'application/dxf'})),link=document.createElement('a');
+  link.href=url;link.download=base+'.dxf';document.body.appendChild(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),10000);
+};
+
+function save(){try{localStorage.setItem('tray',JSON.stringify({rows,f:['w','h','type','custom','spare'].map(i=>$(i).value)}))}catch(_){}}
+try{const d=JSON.parse(localStorage.getItem('tray'));if(d){rows=d.rows;['w','h','type','custom','spare'].forEach((i,n)=>$(i).value=d.f[n]);}}catch(_){}
+
+$('rows').addEventListener('input',ev=>{const {i,k}=ev.target.dataset;if(k===undefined)return;rows[i][k]=ev.target.value;
+  if(k==='t'){$('sl'+i).textContent=`Size (${ev.target.value.toLowerCase()}s)`;ev.target.closest('.row').style.setProperty('--c',`var(--${TYPES[ev.target.value]})`);}update();});
+$('rows').addEventListener('click',ev=>{const d=ev.target.dataset.del;if(d!==undefined){rows.splice(+d,1);renderRows();update();}});
+['w','h','type','custom','spare'].forEach(i=>$(i).addEventListener('input',update));
+$('add').onclick=()=>{rows.push({t:'Pair',s:'',od:'',q:1});renderRows();update();$('od'+(rows.length-1)).focus();};
+$('clear').onclick=()=>{rows=[];renderRows();update();};
+$('copy').onclick=()=>{const fail=()=>{$('summary').hidden=false;$('summary').select();$('copied').textContent='Press Ctrl+C to copy the selected text.';};
+  try{navigator.clipboard.writeText($('summary').value).then(()=>$('copied').textContent='Copied',fail)}catch(_){fail()}};
+renderRows();update();
+</script>
+
+</body></html>
